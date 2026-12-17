@@ -1,0 +1,6 @@
+# إعداد Supabase CLI لمشروع MansourSoft
+project_id = "mansoursoft"
+
+[functions.api]
+# التطبيق يستخدم جلسة خاصة به (x-session) وليس Supabase Auth
+verify_jwt = false
