@@ -366,16 +366,11 @@ class _Brand extends StatelessWidget {
     final logo = Container(
       width: 40,
       height: 40,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        gradient: Ui.goldGradient,
-        borderRadius: Ui.r12,
-        boxShadow: const [BoxShadow(color: Color(0x55B98B2C), blurRadius: 14, offset: Offset(0, 4))],
+      decoration: const BoxDecoration(
+        borderRadius: Ui.r10,
+        boxShadow: [BoxShadow(color: Color(0x55B98B2C), blurRadius: 14, offset: Offset(0, 4))],
       ),
-      child: const Text(
-        'M',
-        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Colors.white),
-      ),
+      child: Image.asset('assets/images/logo.png', width: 40, height: 40, filterQuality: FilterQuality.medium),
     );
     if (compact) return logo;
     return Row(

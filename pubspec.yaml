@@ -21,6 +21,28 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.0
+
+# أيقونة التطبيق — شغّل مرة واحدة: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/images/app_icon.png"
+  adaptive_icon_background: "#B98B2C"
+  adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
+  web:
+    generate: true
+    image_path: "assets/images/app_icon_rounded.png"
+    background_color: "#1E1912"
+    theme_color: "#B98B2C"
+  windows:
+    generate: true
+    image_path: "assets/images/app_icon_rounded.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/images/app_icon_rounded.png"
 
 flutter:
   uses-material-design: true
@@ -36,3 +58,4 @@ flutter:
           weight: 800
   assets:
     - assets/fonts/
+    - assets/images/

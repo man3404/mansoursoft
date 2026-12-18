@@ -62,8 +62,7 @@ class Api {
 
   Future<dynamic> _invoke(String fn, Map<String, dynamic> args) async {
     if (!AppConfig.isConfigured) {
-      throw ApiException(
-          'لم تُضبط بيانات Supabase بعد — عدّل الملف lib/config.dart');
+      throw ApiException('لم تُضبط بيانات Supabase بعد — عدّل الملف lib/config.dart');
     }
     FunctionResponse res;
     try {
@@ -74,14 +73,11 @@ class Api {
       );
     } on FunctionException catch (e) {
       final d = e.details;
-      if (d is Map && d['error'] != null)
-        throw ApiException(d['error'].toString());
+      if (d is Map && d['error'] != null) throw ApiException(d['error'].toString());
       if (e.status == 404) {
-        throw ApiException(
-            'الدالة «api» غير منشورة على Supabase — نفّذ: supabase functions deploy api');
+        throw ApiException('الدالة «api» غير منشورة على Supabase — نفّذ: supabase functions deploy api');
       }
-      throw ApiException(
-          'خطأ من الخادم (${e.status}) ${e.reasonPhrase ?? ''}'.trim());
+      throw ApiException('خطأ من الخادم (${e.status}) ${e.reasonPhrase ?? ''}'.trim());
     } catch (e) {
       throw ApiException('تعذّر الاتصال بالخادم — تحقق من الإنترنت ($e)');
     }
@@ -111,8 +107,7 @@ class Api {
   }
 
   Future<Map<String, dynamic>> login(String username, String password) async {
-    final d =
-        await _invoke('login', {'username': username, 'password': password});
+    final d = await _invoke('login', {'username': username, 'password': password});
     await _saveToken(d['token'] as String?);
     return Map<String, dynamic>.from(d['user'] as Map);
   }
@@ -127,17 +122,15 @@ class Api {
 }
 
 /// اختصار: api('products') بدل Api.I.call('products')
-Future<dynamic> api(String fn, [Map<String, dynamic> args = const {}]) =>
-    Api.I.call(fn, args);
+Future<dynamic> api(String fn, [Map<String, dynamic> args = const {}]) => Api.I.call(fn, args);
 
 /// تحويل آمن لقائمة خرائط
 List<Map<String, dynamic>> asList(dynamic v) => v is List
     ? [
         for (final e in v)
-          if (e is Map) Map<String, dynamic>.from(e)
+          if (e is Map) Map<String, dynamic>.from(e),
       ]
     : <Map<String, dynamic>>[];
 
 /// تحويل آمن لخريطة (أي قيمة أخرى مثل true أو null تصبح خريطة فارغة)
-Map<String, dynamic> asMap(dynamic v) =>
-    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+Map<String, dynamic> asMap(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};

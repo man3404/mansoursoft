@@ -12,16 +12,11 @@ class Logo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    alignment: Alignment.center,
     decoration: BoxDecoration(
-      gradient: Ui.goldGradient,
-      borderRadius: BorderRadius.circular(size * 0.3),
+      borderRadius: BorderRadius.circular(size * 0.23),
       boxShadow: const [BoxShadow(color: Color(0x55B98B2C), blurRadius: 20, offset: Offset(0, 8))],
     ),
-    child: Text(
-      'M',
-      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: size * 0.46),
-    ),
+    child: Image.asset('assets/images/logo.png', width: size, height: size, filterQuality: FilterQuality.medium),
   );
 }
 
