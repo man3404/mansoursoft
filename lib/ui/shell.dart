@@ -6,6 +6,7 @@ import '../pages/archive_page.dart';
 import '../pages/customers_page.dart';
 import '../pages/dashboard_page.dart';
 import '../pages/expenses_page.dart';
+import '../pages/owner_page.dart';
 import '../pages/pos_page.dart';
 import '../pages/products_page.dart';
 import '../pages/purchases_page.dart';
@@ -13,6 +14,7 @@ import '../pages/reports_page.dart';
 import '../pages/returns_page.dart';
 import '../pages/sales_page.dart';
 import '../pages/settings_page.dart';
+import '../pages/subscription_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -37,6 +39,8 @@ class Pages {
   static const reports = 8;
   static const archive = 9;
   static const settings = 10;
+  static const subscription = 11;
+  static const owner = 12;
 }
 
 final navItems = <NavItem>[
@@ -61,6 +65,13 @@ final navItems = <NavItem>[
   NavItem('التقارير', Icons.insert_chart_outlined_rounded, Icons.insert_chart_rounded, () => const ReportsPage()),
   NavItem('الأرشيف', Icons.archive_outlined, Icons.archive_rounded, () => const ArchivePage()),
   NavItem('الإعدادات', Icons.settings_outlined, Icons.settings_rounded, () => const SettingsPage()),
+  NavItem('اشتراكي', Icons.workspace_premium_outlined, Icons.workspace_premium_rounded, () => const SubscriptionPage()),
+  NavItem(
+    'لوحة المالك',
+    Icons.admin_panel_settings_outlined,
+    Icons.admin_panel_settings_rounded,
+    () => const OwnerPage(),
+  ),
 ];
 
 /// مجموعات القائمة الجانبية
@@ -69,8 +80,11 @@ const _groups = <(String, List<int>)>[
   ('المبيعات والعملاء', [Pages.sales, Pages.customers, Pages.returns]),
   ('المخزون والمشتريات', [Pages.products, Pages.purchases]),
   ('المالية', [Pages.expenses, Pages.reports, Pages.archive]),
-  ('النظام', [Pages.settings]),
+  ('النظام', [Pages.settings, Pages.subscription, Pages.owner]),
 ];
+
+/// لوحة المالك تظهر لصاحب المنصة فقط
+bool _visible(AppState app, int i) => i != Pages.owner || app.isPlatformOwner;
 
 class Shell extends StatelessWidget {
   const Shell({super.key});
@@ -101,7 +115,8 @@ class Shell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final full = width >= 1200; // قائمة كاملة
     final rail = width >= 900 && !full; // أيقونات فقط
-    final body = KeyedSubtree(key: ValueKey('${app.page}-${app.wid}'), child: navItems[app.page].builder());
+    final page = _visible(app, app.page) ? app.page : Pages.dashboard;
+    final body = KeyedSubtree(key: ValueKey('$page-${app.wid}'), child: navItems[page].builder());
 
     return Scaffold(
       drawer: full || rail
@@ -119,6 +134,7 @@ class Shell extends StatelessWidget {
             child: Column(
               children: [
                 _TopBar(showMenu: !full && !rail),
+                const SubscriptionBanner(),
                 Expanded(child: body),
               ],
             ),
@@ -138,7 +154,7 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final phone = isPhone(context);
-    final item = navItems[app.page];
+    final item = navItems[_visible(app, app.page) ? app.page : Pages.dashboard];
     return Material(
       color: Ui.surface,
       child: SafeArea(
@@ -432,7 +448,7 @@ class _SideNav extends StatelessWidget {
                         ),
                       ),
                     ),
-                    for (final i in g.$2)
+                    for (final i in g.$2.where((i) => _visible(app, i)))
                       _NavTile(
                         item: navItems[i],
                         active: app.page == i,
@@ -559,29 +575,30 @@ class _Rail extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
                   for (var i = 0; i < navItems.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Tooltip(
-                        message: navItems[i].label,
-                        preferBelow: false,
-                        child: InkWell(
-                          borderRadius: Ui.r12,
-                          onTap: () => app.go(i),
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              gradient: app.page == i ? Ui.goldGradient : null,
-                              borderRadius: Ui.r12,
-                            ),
-                            child: Icon(
-                              app.page == i ? navItems[i].activeIcon : navItems[i].icon,
-                              color: app.page == i ? Colors.white : Ui.sidebarText,
-                              size: 22,
+                    if (_visible(app, i))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Tooltip(
+                          message: navItems[i].label,
+                          preferBelow: false,
+                          child: InkWell(
+                            borderRadius: Ui.r12,
+                            onTap: () => app.go(i),
+                            child: Container(
+                              height: 48,
+                              decoration: BoxDecoration(
+                                gradient: app.page == i ? Ui.goldGradient : null,
+                                borderRadius: Ui.r12,
+                              ),
+                              child: Icon(
+                                app.page == i ? navItems[i].activeIcon : navItems[i].icon,
+                                color: app.page == i ? Colors.white : Ui.sidebarText,
+                                size: 22,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                 ],
               ),
             ),

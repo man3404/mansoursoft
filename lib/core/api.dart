@@ -7,8 +7,11 @@ import '../config.dart';
 
 /// خطأ قادم من الخادم برسالة عربية جاهزة للعرض
 class ApiException implements Exception {
-  ApiException(this.message, {this.auth = false});
+  ApiException(this.message, {this.auth = false, this.subscription = false});
   final String message;
+
+  /// انتهى الاشتراك — العملية مرفوضة (العرض مسموح)
+  final bool subscription;
 
   /// انتهت الجلسة أو حُذف الحساب ← يجب تسجيل الدخول من جديد
   final bool auth;
@@ -33,6 +36,9 @@ class Api {
 
   /// يُستدعى عند انتهاء الجلسة (يعيد التطبيق لشاشة الدخول)
   void Function()? onAuthLost;
+
+  /// يُستدعى عند رفض عملية بسبب انتهاء الاشتراك
+  void Function()? onSubscriptionBlocked;
 
   Future<void> restore() async {
     final p = await SharedPreferences.getInstance();
@@ -96,7 +102,9 @@ class Api {
         await _saveToken(null);
         onAuthLost?.call();
       }
-      throw ApiException(data['error'].toString(), auth: auth);
+      final sub = data['subscription'] == true;
+      if (sub) onSubscriptionBlocked?.call();
+      throw ApiException(data['error'].toString(), auth: auth, subscription: sub);
     }
     return data['data'];
   }

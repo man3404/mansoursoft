@@ -13,6 +13,13 @@ class AppState extends ChangeNotifier {
   /// الصفحة المفتوحة في القائمة الجانبية
   int page = 0;
 
+  /// اشتراك الحساب (من عملية mySubscription)
+  Map<String, dynamic>? sub;
+
+  bool get isPlatformOwner => sub?['is_owner'] == true;
+  bool get subExpired => sub?['expired'] == true;
+  int? get subDaysLeft => sub?['days_left'] is num ? (sub!['days_left'] as num).toInt() : null;
+
   bool get loggedIn => Api.I.token != null && user != null;
   bool get isAdmin => user?['role'] == 'admin';
   String get userName => (user?['name'] ?? user?['username'] ?? '').toString();
@@ -33,8 +40,10 @@ class AppState extends ChangeNotifier {
       user = null;
       warehouses = [];
       wid = 0;
+      sub = null;
       notifyListeners();
     };
+    Api.I.onSubscriptionBlocked = loadSubscription;
     if (Api.I.token != null) await loadAccount();
   }
 
@@ -45,6 +54,7 @@ class AppState extends ChangeNotifier {
     try {
       user = asMap(await Api.I.call('me'));
       await loadWarehouses();
+      await loadSubscription();
     } on ApiException catch (e) {
       if (!e.auth) error = e.message;
       if (e.auth) user = null;
@@ -64,6 +74,19 @@ class AppState extends ChangeNotifier {
     wid = pick;
     Api.I.warehouseId = pick == 0 ? null : pick;
     notifyListeners();
+  }
+
+  void setSub(Map<String, dynamic> s) {
+    sub = s;
+    notifyListeners();
+  }
+
+  /// تحديث بيانات الاشتراك (لا يوقف التطبيق إن فشل)
+  Future<void> loadSubscription() async {
+    try {
+      sub = asMap(await Api.I.call('mySubscription'));
+      notifyListeners();
+    } catch (_) {}
   }
 
   Future<void> setWarehouse(int id) async {
@@ -89,6 +112,7 @@ class AppState extends ChangeNotifier {
     warehouses = [];
     wid = 0;
     page = 0;
+    sub = null;
     notifyListeners();
   }
 }

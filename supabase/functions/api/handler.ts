@@ -1,6 +1,7 @@
 // handler.ts — توجيه العمليات (نفس app/api/rpc و app/api/auth في نسخة الويب)
 import { readSession, signSession } from "./auth.ts";
 import * as R from "./repo.ts";
+import * as B from "./billing.ts";
 import { env } from "./db.ts";
 
 type Ctx = { user: R.Account; wid: number; a: any };
@@ -93,11 +94,33 @@ const H: Record<string, Handler> = {
   deleteUser: guarded(async ({ user, a }) => (adminOnly(user), R.deleteUser(user, id(a.id)))),
   health: ({ user }) => R.healthCheck(user),
   purgeAutoPayments: guarded(async ({ user, wid }) => (adminOnly(user), R.purgeAutoPayments(wid))),
+
+  // الاشتراك
+  mySubscription: ({ user }) => B.mySubscription(user),
+
+  // لوحة صاحب المنصة
+  ownerAccounts: ({ user }) => B.ownerAccounts(user),
+  ownerExtend: ({ user, a }) => B.ownerExtend(user, a),
+  ownerSetSub: ({ user, a }) => B.ownerSetSub(user, a),
+  ownerPayments: ({ user, a }) => B.ownerPayments(user, a),
+  ownerDeletePayment: guarded(({ user, a }) => B.ownerDeletePayment(user, a)),
+  ownerSettings: ({ user }) => B.ownerGetSettings(user),
+  ownerSaveSettings: ({ user, a }) => B.ownerSaveSettings(user, a),
 };
+
+/** العمليات المسموحة بعد انتهاء الاشتراك (عرض فقط) */
+const READ_ONLY = new Set([
+  "me", "dashboard", "report", "reportData", "warehouses", "products", "categories",
+  "sales", "salesScope", "sale", "customers", "customerNames", "customerHistory", "customer",
+  "purchases", "purchase", "suppliers", "supplierNames", "supplier", "expenses", "returns",
+  "findSaleForReturn", "archiveLabels", "archived", "users", "health", "changePassword", "mySubscription",
+]);
 
 const NO_WAREHOUSE = new Set([
   "me", "warehouses", "saveWarehouse", "deleteWarehouse", "changePassword",
   "users", "saveUser", "deleteUser", "health", "reportData", "salesScope",
+  "mySubscription", "ownerAccounts", "ownerExtend", "ownerSetSub", "ownerPayments",
+  "ownerDeletePayment", "ownerSettings", "ownerSaveSettings",
 ]);
 
 /** عمليات تغيّر المستخدمين أو المستودعات → تمسح ذاكرة الصلاحيات المؤقتة */
@@ -149,6 +172,18 @@ export async function handle(body: any, token: string, ip = "local"): Promise<Re
       wid = parseInt(String(a.warehouse_id ?? ""), 10);
       if (!Number.isFinite(wid) || wid <= 0) throw new Error("اختر المستودع أولاً");
       await R.assertWarehouse(user, wid); // لا وصول لمستودعات حساب آخر
+    }
+    // ── الاشتراك: بعد الانتهاء يبقى العرض فقط، وحدود الخطة عند الإضافة ──
+    if (!B.isPlatformTenant(user)) {
+      const sub = await B.getSub(user.tenant);
+      if (B.isExpired(sub) && !READ_ONLY.has(fn)) {
+        return {
+          error: `انتهى اشتراكك في ${sub.expires_at} — يمكنك العرض والطباعة فقط. جدّد من صفحة «اشتراكي»`,
+          subscription: true,
+        };
+      }
+      if (fn === "saveWarehouse" && !a.id) await B.checkLimit(user, "warehouse");
+      if (fn === "saveUser" && !a.id) await B.checkLimit(user, "user");
     }
     const data = await handler({ user, wid, a });
     if (AUTH_CHANGES.has(fn)) R.invalidateAuthCache();
