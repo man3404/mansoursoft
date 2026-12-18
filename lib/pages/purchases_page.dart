@@ -81,7 +81,7 @@ class _InvoicesState extends State<_Invoices> {
   Future<void> _editor([Map<String, dynamic>? p]) async {
     final saved = await showSheet<bool>(
       context,
-      title: p == null ? 'فاتورة شراء جديدة' : 'تعديل ${p['invoice_no']}',
+      title: p == null ? 'فاتورة شراء جديدة' : 'تعديل فاتورة شراء — ${p['supplier']} · ${p['date']}',
       maxWidth: 1000,
       builder: (c) => _PurchaseEditor(initial: p),
     );
@@ -89,7 +89,11 @@ class _InvoicesState extends State<_Invoices> {
   }
 
   Future<void> _delete(Map<String, dynamic> p) async {
-    final pw = await askPassword(context, 'حذف ${p['invoice_no']}', message: 'ستُخصم كميات الفاتورة من المخزون.');
+    final pw = await askPassword(
+      context,
+      'حذف فاتورة شراء — ${p['supplier']} · ${p['date']}',
+      message: 'ستُخصم كميات الفاتورة من المخزون.',
+    );
     if (pw == null) return;
     try {
       await api('deletePurchase', {'id': p['id'], 'password': pw});
@@ -104,7 +108,7 @@ class _InvoicesState extends State<_Invoices> {
     final items = asList(p['items']);
     showSheet(
       context,
-      title: 'فاتورة شراء ${p['invoice_no']}',
+      title: 'فاتورة شراء — ${p['supplier']} · ${p['date']}',
       builder: (c) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -134,7 +138,7 @@ class _InvoicesState extends State<_Invoices> {
       actions: (c) => [
         FilledButton.icon(
           onPressed: () => printTable(
-            title: 'فاتورة شراء ${p['invoice_no']}',
+            title: 'فاتورة شراء — ${p['supplier']} · ${p['date']}',
             subtitle: 'المورد: ${p['supplier']} · التاريخ: ${p['date']}',
             headers: const ['الصنف', 'الوحدة', 'الكمية', 'السعر', 'الإجمالي'],
             rows: [
@@ -177,7 +181,7 @@ class _InvoicesState extends State<_Invoices> {
             children: [
               TextField(
                 controller: searchCtl,
-                decoration: const InputDecoration(hintText: 'بحث: مورد أو رقم فاتورة', prefixIcon: Icon(Icons.search)),
+                decoration: const InputDecoration(hintText: 'بحث: مورد', prefixIcon: Icon(Icons.search)),
                 onSubmitted: (v) {
                   q = v;
                   load();
@@ -215,13 +219,12 @@ class _InvoicesState extends State<_Invoices> {
               : rows.isEmpty
               ? const EmptyView()
               : DataGrid(
-                  columns: const ['الفاتورة', 'التاريخ', 'المورد', 'الأصناف', 'الإجمالي', 'المدفوع', 'المتبقي', ''],
+                  columns: const ['التاريخ', 'المورد', 'الأصناف', 'الإجمالي', 'المدفوع', 'المتبقي', ''],
                   rows: [
                     for (final p in rows)
                       [
-                        cell(p['invoice_no'], bold: true),
                         cell(p['date']),
-                        cell(p['supplier']),
+                        cell(p['supplier'], bold: true),
                         cell(
                           asList(p['items']).map((i) => i['product_name']).join('، '),
                           width: 220,
@@ -755,11 +758,10 @@ class _SupplierAccountState extends State<_SupplierAccount> {
           child: purchases.isEmpty
               ? const EmptyView()
               : DataGrid(
-                  columns: const ['الفاتورة', 'التاريخ', 'الإجمالي', 'المتبقي'],
+                  columns: const ['التاريخ', 'الإجمالي', 'المتبقي'],
                   rows: [
                     for (final p in purchases)
                       [
-                        cell(p['invoice_no']),
                         cell(p['date']),
                         cell(money(p['total'])),
                         cell(

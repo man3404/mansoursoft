@@ -173,7 +173,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     children: [
                       for (final s in rows)
                         MobileRow(
-                          title: '${s['invoice_no']} · ${txt(s['customer'])}',
+                          title: txt(s['customer']).isEmpty ? 'عميل نقدي' : txt(s['customer']),
                           subtitle: txt(s['date']),
                           trailing: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
@@ -191,13 +191,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   );
                 }
                 return DataGrid(
-                  columns: const ['الفاتورة', 'العميل', 'التاريخ', 'الصافي', 'الدفع'],
-                  numeric: const {3},
+                  columns: const ['العميل', 'التاريخ', 'الصافي', 'الدفع'],
+                  numeric: const {2},
                   rows: [
                     for (final s in rows)
                       [
-                        cell(s['invoice_no'], bold: true),
-                        cell(s['customer']),
+                        cell(txt(s['customer']).isEmpty ? 'عميل نقدي' : s['customer'], bold: true),
                         cell(s['date'], color: Tone.muted),
                         cell(money(n(s['total']) - n(s['discount'])), bold: true),
                         PayBadge(method: s['payment_method'], status: s['status']),

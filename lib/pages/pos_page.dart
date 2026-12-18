@@ -18,7 +18,7 @@ class _PosPageState extends State<PosPage> {
   String last = '';
 
   void _saved(Map<String, dynamic> r) {
-    final parts = ['تم حفظ الفاتورة ${r['invoice_no']}'];
+    final parts = ['تم حفظ الفاتورة'];
     if (n(r['credit_used']) > 0) parts.add('استُخدم رصيد دائن ${money(r['credit_used'])}');
     if (n(r['remaining_debt']) > 0) parts.add('مديونية العميل الآن ${money(r['remaining_debt'])}');
     if (n(r['remaining_credit']) > 0) parts.add('رصيده الدائن ${money(r['remaining_credit'])}');

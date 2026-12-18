@@ -342,7 +342,7 @@ class _SaleEditorState extends State<SaleEditor> {
       final r = asMap(await api(editing ? 'updateSale' : 'createSale', _w(payload)));
       final saleId = editing ? widget.initial!['id'] : r['sale_id'];
       if (!mounted) return;
-      toast(context, editing ? 'تم حفظ التعديل' : 'تم حفظ الفاتورة ${r['invoice_no']}');
+      toast(context, editing ? 'تم حفظ التعديل' : 'تم حفظ الفاتورة');
       if (!editing) {
         _reset();
         _reloadAfterSave();
@@ -409,7 +409,7 @@ class _SaleEditorState extends State<SaleEditor> {
         _section(
           'معلومات الفاتورة',
           icon: Icons.person_outline_rounded,
-          trailing: txt(widget.initial?['invoice_no']),
+          trailing: editing ? 'تعديل' : '',
           child: _infoFields(),
         ),
         _section(

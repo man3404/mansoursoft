@@ -68,11 +68,6 @@ class InvoiceView extends StatelessWidget {
                         'SALES INVOICE',
                         style: TextStyle(color: Colors.white70, fontSize: 9, letterSpacing: 2),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        txt(sale['invoice_no']),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                      ),
                     ],
                   ),
                 ),
@@ -178,7 +173,7 @@ class _InfoBox extends StatelessWidget {
 Future<void> showInvoice(BuildContext context, Map<String, dynamic> sale) {
   return showSheet(
     context,
-    title: 'الفاتورة ${sale['invoice_no']}',
+    title: 'فاتورة بيع — ${txt(sale['customer']).isEmpty ? 'عميل نقدي' : sale['customer']} · ${sale['date']}',
     builder: (c) => InvoiceView(sale: sale),
     actions: (c) => [
       TextButton(onPressed: () => Navigator.pop(c), child: const Text('إغلاق')),

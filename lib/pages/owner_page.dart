@@ -6,13 +6,7 @@ import '../ui/shell.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-const _statusName = {
-  'active': 'فعّال',
-  'trial': 'تجربة',
-  'new': 'جديد',
-  'expired': 'منتهٍ',
-  'platform': 'صاحب المنصة'
-};
+const _statusName = {'active': 'فعّال', 'trial': 'تجربة', 'new': 'جديد', 'expired': 'منتهٍ', 'platform': 'صاحب المنصة'};
 const _statusColor = {
   'active': Tone.green,
   'trial': Tone.blue,
@@ -62,11 +56,11 @@ class _OwnerPageState extends State<OwnerPage> {
         'active' => st == 'active',
         'trial' => st == 'trial' || st == 'new',
         'expired' => st == 'expired',
-        'expiring' =>
-          st == 'active' && a['days_left'] != null && n(a['days_left']) <= 7,
+        'expiring' => st == 'active' && a['days_left'] != null && n(a['days_left']) <= 7,
         _ => true,
       };
-      final okT = t.isEmpty ||
+      final okT =
+          t.isEmpty ||
           '${a['tenant']}' == t ||
           txt(a['name']).toLowerCase().contains(t) ||
           txt(a['username']).toLowerCase().contains(t) ||
@@ -100,9 +94,7 @@ class _OwnerPageState extends State<OwnerPage> {
   Future<void> _payments([Map<String, dynamic>? a]) async {
     await showSheet(
       context,
-      title: a == null
-          ? 'كل دفعات الاشتراكات'
-          : 'دفعات ${a['name']} (#${a['tenant']})',
+      title: a == null ? 'كل دفعات الاشتراكات' : 'دفعات ${a['name']} (#${a['tenant']})',
       icon: Icons.receipt_long_rounded,
       maxWidth: 1000,
       builder: (c) => _PaymentsView(tenant: a?['tenant'] as int?),
@@ -152,10 +144,7 @@ class _OwnerPageState extends State<OwnerPage> {
           StatGrid(
             maxColumns: 4,
             children: [
-              StatCard(
-                  label: 'الحسابات',
-                  value: intStr(st['total']),
-                  icon: Icons.storefront_rounded),
+              StatCard(label: 'الحسابات', value: intStr(st['total']), icon: Icons.storefront_rounded),
               StatCard(
                 label: 'اشتراكات فعّالة',
                 value: intStr(st['active']),
@@ -168,11 +157,7 @@ class _OwnerPageState extends State<OwnerPage> {
                 icon: Icons.hourglass_top_rounded,
                 color: Tone.blue,
               ),
-              StatCard(
-                  label: 'منتهية',
-                  value: intStr(st['expired']),
-                  icon: Icons.lock_clock_rounded,
-                  color: Tone.red),
+              StatCard(label: 'منتهية', value: intStr(st['expired']), icon: Icons.lock_clock_rounded, color: Tone.red),
               StatCard(
                 label: 'تنتهي خلال 7 أيام',
                 value: intStr(st['expiring']),
@@ -230,105 +215,128 @@ class _OwnerPageState extends State<OwnerPage> {
             child: rows.isEmpty
                 ? const EmptyView()
                 : isPhone(context)
-                    ? Column(children: [for (final a in rows) _mobile(a)])
-                    : DataGrid(
-                        columns: const [
-                          '#',
-                          'صاحب الحساب',
-                          'المحل',
-                          'مستودعات/مستخدمون',
-                          'الخطة',
-                          'ينتهي',
-                          'الحالة',
-                          'آخر بيع',
-                          'المدفوع',
-                          '',
-                        ],
-                        rows: [
-                          for (final a in rows)
-                            [
-                              cell(a['tenant'], bold: true, color: Gold.c700),
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(txt(a['name']),
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700)),
-                                  Text(txt(a['username']),
-                                      style: const TextStyle(
-                                          fontSize: 12, color: Tone.muted)),
-                                ],
-                              ),
-                              cell(a['stores'], width: 160),
-                              cell(
-                                  '${a['warehouses_count']} / ${a['users_count']}'),
-                              cell(
-                                  '${a['plan_name']}${txt(a['period_name']).isEmpty ? '' : ' · ${a['period_name']}'}'),
-                              cell(a['expires_at']),
-                              _statusBadge(a),
-                              cell(a['last_sale'], color: Tone.muted),
-                              cell(money(a['paid_total']),
-                                  bold: n(a['paid_total']) > 0),
-                              a['status'] == 'platform'
-                                  ? const SizedBox.shrink()
-                                  : _actions(a),
+                ? Column(children: [for (final a in rows) _mobile(a)])
+                : DataGrid(
+                    onTap: (i) => _menu(rows[i]),
+                    columns: const [
+                      '#',
+                      'صاحب الحساب',
+                      'إجراءات',
+                      'المحل',
+                      'مستودعات/مستخدمون',
+                      'الخطة',
+                      'ينتهي',
+                      'الحالة',
+                      'آخر بيع',
+                      'المدفوع',
+                      '',
+                    ],
+                    rows: [
+                      for (final a in rows)
+                        [
+                          cell(a['tenant'], bold: true, color: Gold.c700),
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(txt(a['name']), style: const TextStyle(fontWeight: FontWeight.w700)),
+                              Text(txt(a['username']), style: const TextStyle(fontSize: 12, color: Tone.muted)),
                             ],
+                          ),
+                          a['status'] == 'platform' ? cell('') : _actions(a),
+                          cell(a['stores'], width: 160),
+                          cell('${a['warehouses_count']} / ${a['users_count']}'),
+                          cell(
+                            a['status'] == 'platform'
+                                ? a['plan_name']
+                                : '${a['plan_name']}${txt(a['period_name']).isEmpty ? '' : ' · ${a['period_name']}'}',
+                          ),
+                          cell(a['status'] == 'platform' ? 'بلا انتهاء' : a['expires_at']),
+                          _statusBadge(a),
+                          cell(a['last_sale'], color: Tone.muted),
+                          cell(money(a['paid_total']), bold: n(a['paid_total']) > 0),
                         ],
-                      ),
+                    ],
+                  ),
           ),
         ],
       ],
     );
   }
 
+  /// الضغط على صف الحساب: قائمة الإجراءات
+  Future<void> _menu(Map<String, dynamic> a) async {
+    if (a['status'] == 'platform') return;
+    final v = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text('${a['name']} (#${a['tenant']})'),
+        children: [
+          for (final o in const [
+            ('extend', Icons.add_card_rounded, 'تسجيل دفعة وتمديد (أشهر أو سنة)', Tone.green),
+            ('set', Icons.edit_calendar_rounded, 'تعديل الاشتراك أو أيام مجانية', Tone.amber),
+            ('pays', Icons.receipt_long_rounded, 'سجل الدفعات', Tone.blue),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, o.$1),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    IconChip(o.$2, color: o.$4, size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(o.$3, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (v == 'extend') _extend(a);
+    if (v == 'set') _set(a);
+    if (v == 'pays') _payments(a);
+  }
+
   Widget _statusBadge(Map<String, dynamic> a) {
     final st = txt(a['status']);
     final left = a['days_left'];
     var label = _statusName[st] ?? st;
-    if ((st == 'active' || st == 'trial') && left != null)
-      label = '$label · $left يوم';
+    if ((st == 'active' || st == 'trial') && left != null) label = '$label · $left يوم';
     return Badge2(
       label,
-      color: st == 'active' && left != null && n(left) <= 7
-          ? Tone.amber
-          : (_statusColor[st] ?? Tone.stone),
+      color: st == 'active' && left != null && n(left) <= 7 ? Tone.amber : (_statusColor[st] ?? Tone.stone),
     );
   }
 
   Widget _actions(Map<String, dynamic> a) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RowAction(
-            icon: Icons.add_card_rounded,
-            tooltip: 'تسجيل دفعة وتمديد',
-            color: Tone.green,
-            onPressed: () => _extend(a),
-          ),
-          RowAction(
-            icon: Icons.edit_calendar_rounded,
-            tooltip: 'تعديل الاشتراك',
-            color: Tone.amber,
-            onPressed: () => _set(a),
-          ),
-          RowAction(
-              icon: Icons.receipt_long_rounded,
-              tooltip: 'الدفعات',
-              color: Tone.blue,
-              onPressed: () => _payments(a)),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      RowAction(
+        icon: Icons.add_card_rounded,
+        tooltip: 'تسجيل دفعة وتمديد',
+        color: Tone.green,
+        onPressed: () => _extend(a),
+      ),
+      RowAction(
+        icon: Icons.edit_calendar_rounded,
+        tooltip: 'تعديل الاشتراك',
+        color: Tone.amber,
+        onPressed: () => _set(a),
+      ),
+      RowAction(icon: Icons.receipt_long_rounded, tooltip: 'الدفعات', color: Tone.blue, onPressed: () => _payments(a)),
+    ],
+  );
 
   Widget _mobile(Map<String, dynamic> a) => MobileRow(
-        title: '#${a['tenant']} · ${txt(a['name'])}',
-        subtitle:
-            '${txt(a['stores'])} · ${a['plan_name']} · ينتهي ${txt(a['expires_at']).isEmpty ? '—' : a['expires_at']}',
-        trailing: _statusBadge(a),
-        footer: a['status'] == 'platform'
-            ? null
-            : Align(
-                alignment: AlignmentDirectional.centerEnd, child: _actions(a)),
-      );
+    onTap: () => _menu(a),
+    title: '#${a['tenant']} · ${txt(a['name'])}',
+    subtitle: '${txt(a['stores'])} · ${a['plan_name']} · ينتهي ${txt(a['expires_at']).isEmpty ? '—' : a['expires_at']}',
+    trailing: _statusBadge(a),
+    footer: a['status'] == 'platform' ? null : Align(alignment: AlignmentDirectional.centerEnd, child: _actions(a)),
+  );
 }
 
 // ═══════════ تسجيل دفعة وتمديد ═══════════
@@ -370,8 +378,7 @@ class _ExtendFormState extends State<_ExtendForm> {
     super.dispose();
   }
 
-  Map<String, dynamic> get _plan => widget.plans
-      .firstWhere((p) => p['id'] == plan, orElse: () => <String, dynamic>{});
+  Map<String, dynamic> get _plan => widget.plans.firstWhere((p) => p['id'] == plan, orElse: () => <String, dynamic>{});
 
   void _price() {
     if (amountEdited) return;
@@ -384,10 +391,8 @@ class _ExtendFormState extends State<_ExtendForm> {
   String get _preview {
     final t = todayStr();
     final exp = txt(widget.account['expires_at']);
-    final from =
-        exp.compareTo(t) >= 0 && widget.account['plan'] != 'trial' ? exp : t;
-    final months = (period == 'yearly' ? 12 : 1) *
-        (n(count.text) <= 0 ? 1 : n(count.text).round());
+    final from = exp.compareTo(t) >= 0 && widget.account['plan'] != 'trial' ? exp : t;
+    final months = (period == 'yearly' ? 12 : 1) * (n(count.text) <= 0 ? 1 : n(count.text).round());
     final d = DateTime.parse(from);
     final target = DateTime(d.year, d.month + months, 1);
     final last = DateTime(target.year, target.month + 1, 0).day;
@@ -441,8 +446,7 @@ class _ExtendFormState extends State<_ExtendForm> {
                 'الخطة الحالية: ${widget.account['plan_name']}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              Text(
-                  'تنتهي: ${txt(widget.account['expires_at']).isEmpty ? '—' : widget.account['expires_at']}'),
+              Text('تنتهي: ${txt(widget.account['expires_at']).isEmpty ? '—' : widget.account['expires_at']}'),
             ],
           ),
         ),
@@ -453,9 +457,7 @@ class _ExtendFormState extends State<_ExtendForm> {
               label: 'الخطة',
               value: plan,
               items: [for (final p in widget.plans) txt(p['id'])],
-              labels: {
-                for (final p in widget.plans) txt(p['id']): txt(p['name'])
-              },
+              labels: {for (final p in widget.plans) txt(p['id']): txt(p['name'])},
               onChanged: (v) => setState(() {
                 plan = v;
                 _price();
@@ -495,10 +497,7 @@ class _ExtendFormState extends State<_ExtendForm> {
               items: const ['تحويل بنكي', 'كاش', 'أخرى'],
               onChanged: (v) => setState(() => method = v),
             ),
-            Field(
-                label: 'رقم العملية / المرجع',
-                controller: reference,
-                ltr: true),
+            Field(label: 'رقم العملية / المرجع', controller: reference, ltr: true),
           ],
         ),
         const SizedBox(height: 12),
@@ -518,8 +517,7 @@ class _ExtendFormState extends State<_ExtendForm> {
               Expanded(
                 child: Text(
                   _preview,
-                  style: const TextStyle(
-                      color: Tone.green, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Tone.green, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -529,9 +527,7 @@ class _ExtendFormState extends State<_ExtendForm> {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            OutlinedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('إلغاء')),
+            OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
             const SizedBox(width: 8),
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: Tone.green),
@@ -556,16 +552,11 @@ class _SetForm extends StatefulWidget {
 }
 
 class _SetFormState extends State<_SetForm> {
-  late String plan = txt(widget.account['plan']).isEmpty
-      ? 'trial'
-      : txt(widget.account['plan']);
-  late String period =
-      const ['monthly', 'yearly'].contains(widget.account['period'])
-          ? txt(widget.account['period'])
-          : 'custom';
-  late String expires = txt(widget.account['expires_at']).isEmpty
-      ? todayStr()
-      : txt(widget.account['expires_at']);
+  late String plan = txt(widget.account['plan']).isEmpty ? 'trial' : txt(widget.account['plan']);
+  late String period = const ['monthly', 'yearly'].contains(widget.account['period'])
+      ? txt(widget.account['period'])
+      : 'custom';
+  late String expires = txt(widget.account['expires_at']).isEmpty ? todayStr() : txt(widget.account['expires_at']);
   late final notes = TextEditingController(text: txt(widget.account['notes']));
   bool busy = false;
 
@@ -597,13 +588,11 @@ class _SetFormState extends State<_SetForm> {
 
   @override
   Widget build(BuildContext context) {
-    void addDays(int d) => setState(
-        () => expires = dateStr(DateTime.now().add(Duration(days: d))));
+    void addDays(int d) => setState(() => expires = dateStr(DateTime.now().add(Duration(days: d))));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('للتصحيح أو منح فترة مجانية — لا تُسجَّل دفعة.',
-            style: TextStyle(color: Tone.muted)),
+        const Text('للتصحيح أو منح فترة مجانية — لا تُسجَّل دفعة.', style: TextStyle(color: Tone.muted)),
         const SizedBox(height: 14),
         FormRow(
           minWidth: 180,
@@ -612,27 +601,17 @@ class _SetFormState extends State<_SetForm> {
               label: 'الخطة',
               value: plan,
               items: ['trial', for (final p in widget.plans) txt(p['id'])],
-              labels: {
-                'trial': 'تجربة مجانية',
-                for (final p in widget.plans) txt(p['id']): txt(p['name'])
-              },
+              labels: {'trial': 'تجربة مجانية', for (final p in widget.plans) txt(p['id']): txt(p['name'])},
               onChanged: (v) => setState(() => plan = v),
             ),
             Pick(
               label: 'المدة',
               value: period,
               items: const ['monthly', 'yearly', 'custom'],
-              labels: const {
-                'monthly': 'شهري',
-                'yearly': 'سنوي',
-                'custom': 'مخصص'
-              },
+              labels: const {'monthly': 'شهري', 'yearly': 'سنوي', 'custom': 'مخصص'},
               onChanged: (v) => setState(() => period = v),
             ),
-            DateField(
-                label: 'ينتهي في',
-                value: expires,
-                onChanged: (v) => setState(() => expires = v)),
+            DateField(label: 'ينتهي في', value: expires, onChanged: (v) => setState(() => expires = v)),
           ],
         ),
         const SizedBox(height: 10),
@@ -640,15 +619,10 @@ class _SetFormState extends State<_SetForm> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            ActionChip(
-                label: const Text('+7 أيام من اليوم'),
-                onPressed: () => addDays(7)),
-            ActionChip(
-                label: const Text('+14 يوماً'), onPressed: () => addDays(14)),
-            ActionChip(
-                label: const Text('+30 يوماً'), onPressed: () => addDays(30)),
-            ActionChip(
-                label: const Text('إيقاف الآن'), onPressed: () => addDays(-1)),
+            ActionChip(label: const Text('+7 أيام من اليوم'), onPressed: () => addDays(7)),
+            ActionChip(label: const Text('+14 يوماً'), onPressed: () => addDays(14)),
+            ActionChip(label: const Text('+30 يوماً'), onPressed: () => addDays(30)),
+            ActionChip(label: const Text('إيقاف الآن'), onPressed: () => addDays(-1)),
           ],
         ),
         const SizedBox(height: 12),
@@ -657,12 +631,9 @@ class _SetFormState extends State<_SetForm> {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            OutlinedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('إلغاء')),
+            OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
             const SizedBox(width: 8),
-            FilledButton(
-                onPressed: busy ? null : _save, child: const Text('حفظ')),
+            FilledButton(onPressed: busy ? null : _save, child: const Text('حفظ')),
           ],
         ),
       ],
@@ -689,8 +660,7 @@ class _PaymentsViewState extends State<_PaymentsView> {
 
   Future<void> load() async {
     try {
-      final r = asList(await api('ownerPayments',
-          {if (widget.tenant != null) 'tenant_id': widget.tenant}));
+      final r = asList(await api('ownerPayments', {if (widget.tenant != null) 'tenant_id': widget.tenant}));
       if (mounted) setState(() => rows = r);
     } catch (e) {
       if (mounted) toast(context, e.toString(), error: true);
@@ -701,8 +671,7 @@ class _PaymentsViewState extends State<_PaymentsView> {
     final pw = await askPassword(
       context,
       'حذف دفعة ${money(p['amount'])}',
-      message:
-          'يُحذف السجل فقط ولا يتغير تاريخ انتهاء الاشتراك — عدّله يدوياً إن لزم.',
+      message: 'يُحذف السجل فقط ولا يتغير تاريخ انتهاء الاشتراك — عدّله يدوياً إن لزم.',
     );
     if (pw == null) return;
     try {
@@ -726,49 +695,24 @@ class _PaymentsViewState extends State<_PaymentsView> {
         StatGrid(
           maxColumns: 2,
           children: [
-            StatCard(
-                label: 'عدد الدفعات',
-                value: intStr(list.length),
-                icon: Icons.receipt_rounded),
-            StatCard(
-                label: 'المجموع',
-                value: money(total),
-                icon: Icons.payments_rounded,
-                color: Tone.green),
+            StatCard(label: 'عدد الدفعات', value: intStr(list.length), icon: Icons.receipt_rounded),
+            StatCard(label: 'المجموع', value: money(total), icon: Icons.payments_rounded, color: Tone.green),
           ],
         ),
         DataGrid(
-          columns: const [
-            'التاريخ',
-            'الحساب',
-            'الخطة',
-            'الأشهر',
-            'المبلغ',
-            'الطريقة',
-            'المرجع',
-            'من → إلى',
-            ''
-          ],
+          columns: const ['التاريخ', 'الحساب', 'الخطة', 'الأشهر', 'المبلغ', 'الطريقة', 'المرجع', 'من → إلى', ''],
           rows: [
             for (final p in list)
               [
-                cell(txt(p['created_at']).length >= 16
-                    ? txt(p['created_at']).substring(0, 16)
-                    : p['created_at']),
+                cell(txt(p['created_at']).length >= 16 ? txt(p['created_at']).substring(0, 16) : p['created_at']),
                 cell('#${p['tenant_id']} ${txt(p['name'])}'),
-                cell(
-                    '${p['plan']} · ${p['period'] == 'yearly' ? 'سنوي' : 'شهري'}'),
+                cell('${p['plan']} · ${p['period'] == 'yearly' ? 'سنوي' : 'شهري'}'),
                 cell(intStr(p['months'])),
                 cell(money(p['amount']), bold: true, color: Tone.green),
                 cell(p['method']),
                 cell(p['reference']),
-                cell('${txt(p['old_expires'])} → ${txt(p['new_expires'])}',
-                    color: Tone.muted),
-                RowAction(
-                    icon: Icons.delete_outline,
-                    tooltip: 'حذف',
-                    color: Tone.red,
-                    onPressed: () => _delete(p)),
+                cell('${txt(p['old_expires'])} → ${txt(p['new_expires'])}', color: Tone.muted),
+                RowAction(icon: Icons.delete_outline, tooltip: 'حذف', color: Tone.red, onPressed: () => _delete(p)),
               ],
           ],
         ),
@@ -780,26 +724,25 @@ class _PaymentsViewState extends State<_PaymentsView> {
 // ═══════════ الأسعار وبيانات الدفع ═══════════
 class _PlanCtl {
   _PlanCtl(Map<String, dynamic> p, {this.isNew = false})
-      : id = TextEditingController(text: txt(p['id'])),
-        name = TextEditingController(text: txt(p['name'])),
-        monthly = TextEditingController(text: _num(p['monthly'])),
-        yearly = TextEditingController(text: _num(p['yearly'])),
-        whs = TextEditingController(text: _num(p['max_warehouses'])),
-        users = TextEditingController(text: _num(p['max_users']));
+    : id = TextEditingController(text: txt(p['id'])),
+      name = TextEditingController(text: txt(p['name'])),
+      monthly = TextEditingController(text: _num(p['monthly'])),
+      yearly = TextEditingController(text: _num(p['yearly'])),
+      whs = TextEditingController(text: _num(p['max_warehouses'])),
+      users = TextEditingController(text: _num(p['max_users']));
   final bool isNew;
   final TextEditingController id, name, monthly, yearly, whs, users;
 
-  static String _num(dynamic v) =>
-      n(v) == n(v).roundToDouble() ? n(v).toInt().toString() : n(v).toString();
+  static String _num(dynamic v) => n(v) == n(v).roundToDouble() ? n(v).toInt().toString() : n(v).toString();
 
   Map<String, dynamic> toJson() => {
-        'id': id.text.trim(),
-        'name': name.text.trim(),
-        'monthly': n(monthly.text),
-        'yearly': n(yearly.text),
-        'max_warehouses': n(whs.text).round(),
-        'max_users': n(users.text).round(),
-      };
+    'id': id.text.trim(),
+    'name': name.text.trim(),
+    'monthly': n(monthly.text),
+    'yearly': n(yearly.text),
+    'max_warehouses': n(whs.text).round(),
+    'max_users': n(users.text).round(),
+  };
 
   void dispose() {
     for (final c in [id, name, monthly, yearly, whs, users]) {
@@ -895,41 +838,25 @@ class _SettingsFormState extends State<_SettingsForm> {
         FormRow(
           minWidth: 220,
           children: [
-            Field(
-                label: 'اسم البنك',
-                controller: bank,
-                prefixIcon: Icons.account_balance_outlined),
-            Field(
-                label: 'اسم صاحب الحساب',
-                controller: holder,
-                prefixIcon: Icons.badge_outlined),
+            Field(label: 'اسم البنك', controller: bank, prefixIcon: Icons.account_balance_outlined),
+            Field(label: 'اسم صاحب الحساب', controller: holder, prefixIcon: Icons.badge_outlined),
             Field(label: 'الآيبان IBAN', controller: iban, ltr: true),
-            Field(
-                label: 'رقم واتساب (مع رمز الدولة)',
-                controller: whatsapp,
-                ltr: true,
-                hint: '9665XXXXXXXX'),
+            Field(label: 'رقم واتساب (مع رمز الدولة)', controller: whatsapp, ltr: true, hint: '9665XXXXXXXX'),
           ],
         ),
         const SizedBox(height: 12),
-        Field(
-            label: 'ملاحظة للعملاء',
-            controller: note,
-            maxLines: 2,
-            hint: 'مثال: يُفعَّل الاشتراك خلال ساعات العمل'),
+        Field(label: 'ملاحظة للعملاء', controller: note, maxLines: 2, hint: 'مثال: يُفعَّل الاشتراك خلال ساعات العمل'),
         const SizedBox(height: 12),
         SizedBox(
           width: 220,
-          child: Field(
-              label: 'أيام التجربة المجانية', controller: trial, number: true),
+          child: Field(label: 'أيام التجربة المجانية', controller: trial, number: true),
         ),
         const SizedBox(height: 22),
         SectionLabel(
           'الخطط والأسعار (0 = بلا حد)',
           trailing: TextButton.icon(
-            onPressed: () => setState(() => plans.add(_PlanCtl(
-                const {'max_warehouses': 0, 'max_users': 0},
-                isNew: true))),
+            onPressed: () =>
+                setState(() => plans.add(_PlanCtl(const {'max_warehouses': 0, 'max_users': 0}, isNew: true))),
             icon: const Icon(Icons.add_rounded, size: 18),
             label: const Text('خطة جديدة'),
           ),
@@ -949,28 +876,12 @@ class _SettingsFormState extends State<_SettingsForm> {
                 FormRow(
                   minWidth: 150,
                   children: [
-                    Field(
-                        label: 'المعرّف (إنجليزي)',
-                        controller: p.id,
-                        ltr: true,
-                        enabled: p.isNew),
+                    Field(label: 'المعرّف (إنجليزي)', controller: p.id, ltr: true, enabled: p.isNew),
                     Field(label: 'الاسم', controller: p.name),
-                    Field(
-                        label: 'شهري (ريال)',
-                        controller: p.monthly,
-                        number: true),
-                    Field(
-                        label: 'سنوي (ريال)',
-                        controller: p.yearly,
-                        number: true),
-                    Field(
-                        label: 'حد المستودعات',
-                        controller: p.whs,
-                        number: true),
-                    Field(
-                        label: 'حد المستخدمين',
-                        controller: p.users,
-                        number: true),
+                    Field(label: 'شهري (ريال)', controller: p.monthly, number: true),
+                    Field(label: 'سنوي (ريال)', controller: p.yearly, number: true),
+                    Field(label: 'حد المستودعات', controller: p.whs, number: true),
+                    Field(label: 'حد المستخدمين', controller: p.users, number: true),
                   ],
                 ),
                 if (plans.length > 1)
@@ -997,12 +908,9 @@ class _SettingsFormState extends State<_SettingsForm> {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            OutlinedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('إلغاء')),
+            OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
             const SizedBox(width: 8),
-            FilledButton(
-                onPressed: busy ? null : _save, child: const Text('حفظ')),
+            FilledButton(onPressed: busy ? null : _save, child: const Text('حفظ')),
           ],
         ),
       ],

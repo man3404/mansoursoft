@@ -76,7 +76,6 @@ class _ReturnsPageState extends State<ReturnsPage> {
       builder: (c) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          KV('الفاتورة', txt(r['invoice_no'])),
           KV('التاريخ', txt(r['date'])),
           KV('العميل', txt(r['customer'])),
           KV('طريقة الرد', txt(r['refund_method'])),
@@ -103,7 +102,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
         FilledButton.icon(
           onPressed: () => printTable(
             title: 'مرتجع ${r['return_no']}',
-            subtitle: 'الفاتورة ${r['invoice_no']} · العميل ${txt(r['customer'])} · ${r['date']}',
+            subtitle: 'العميل ${txt(r['customer'])} · ${r['date']}',
             headers: const ['الصنف', 'الوحدة', 'الكمية', 'القيمة', 'للمخزون'],
             rows: [
               for (final i in items)
@@ -178,23 +177,12 @@ class _ReturnsPageState extends State<ReturnsPage> {
               : rows.isEmpty
               ? const EmptyView()
               : DataGrid(
-                  columns: const [
-                    'المرتجع',
-                    'التاريخ',
-                    'الفاتورة',
-                    'العميل',
-                    'الأصناف',
-                    'القيمة',
-                    'خصم من الدين',
-                    'السبب',
-                    '',
-                  ],
+                  columns: const ['المرتجع', 'التاريخ', 'العميل', 'الأصناف', 'القيمة', 'خصم من الدين', 'السبب', ''],
                   rows: [
                     for (final r in rows)
                       [
                         cell(r['return_no'], bold: true),
                         cell(r['date']),
-                        cell(r['invoice_no']),
                         cell(r['customer']),
                         cell(_itemsText(r), width: 220, color: Tone.muted),
                         cell(money(r['total']), bold: true, color: Tone.red),
@@ -233,7 +221,8 @@ class _NewReturn extends StatefulWidget {
 }
 
 class _NewReturnState extends State<_NewReturn> {
-  final key = TextEditingController();
+  List<Map<String, dynamic>>? sales;
+  String q = '';
   final reason = TextEditingController();
   Map<String, dynamic>? found;
   final Map<int, TextEditingController> qtys = {};
@@ -243,7 +232,6 @@ class _NewReturnState extends State<_NewReturn> {
 
   @override
   void dispose() {
-    key.dispose();
     reason.dispose();
     for (final c in qtys.values) {
       c.dispose();
@@ -251,10 +239,90 @@ class _NewReturnState extends State<_NewReturn> {
     super.dispose();
   }
 
-  Future<void> _find() async {
-    if (key.text.trim().isEmpty) return;
+  @override
+  void initState() {
+    super.initState();
+    _loadSales();
+  }
+
+  /// فواتير المستودع الحالي للاختيار منها (بدل كتابة رقم الفاتورة)
+  Future<void> _loadSales() async {
     try {
-      final r = asMap(await api('findSaleForReturn', {'key': key.text.trim()}));
+      final r = asMap(await api('salesScope', {'scope': '${Api.I.warehouseId}', 'limit': 500}));
+      if (mounted) setState(() => sales = asList(r['rows']));
+    } catch (e) {
+      if (mounted) {
+        setState(() => sales = []);
+        toast(context, e.toString(), error: true);
+      }
+    }
+  }
+
+  String _products(Map<String, dynamic> s) =>
+      asList(s['items']).map((i) => '${i['name']} ×${qty(i['quantity'])}').join('، ');
+
+  Widget _salePicker() {
+    final list = sales;
+    if (list == null) return const LoadingView();
+    final t = q.trim().toLowerCase();
+    final shown = list
+        .where(
+          (s) =>
+              t.isEmpty ||
+              txt(s['customer']).toLowerCase().contains(t) ||
+              txt(s['phone']).contains(t) ||
+              _products(s).toLowerCase().contains(t) ||
+              txt(s['date']).contains(t),
+        )
+        .take(60)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SearchField(
+          hint: 'ابحث عن الفاتورة: اسم العميل أو الجوال أو المنتج أو التاريخ',
+          onChanged: (v) => setState(() => q = v),
+        ),
+        const SizedBox(height: 10),
+        if (shown.isEmpty)
+          const EmptyView('لا توجد فواتير مطابقة')
+        else
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: Ui.r12,
+              border: Border.all(color: Ui.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final s in shown)
+                  MobileRow(
+                    title: txt(s['customer']).isEmpty ? 'عميل نقدي' : txt(s['customer']),
+                    subtitle: '${s['date']} · ${_products(s)}',
+                    trailing: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          money(n(s['total']) - n(s['discount'])),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontFeatures: Ui.tabular),
+                        ),
+                        const SizedBox(height: 4),
+                        PayBadge(method: s['payment_method'], status: s['status']),
+                      ],
+                    ),
+                    onTap: () => _find(txt(s['invoice_no'])),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _find(String key) async {
+    if (key.isEmpty) return;
+    try {
+      final r = asMap(await api('findSaleForReturn', {'key': key}));
       if (!mounted) return;
       for (final c in qtys.values) {
         c.dispose();
@@ -323,23 +391,7 @@ class _NewReturnState extends State<_NewReturn> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Field(
-                label: 'رقم الفاتورة',
-                hint: 'مثل INV-000012 أو 12',
-                controller: key,
-                ltr: true,
-                autofocus: true,
-                onSubmitted: (_) => _find(),
-              ),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton(onPressed: _find, child: const Text('بحث')),
-          ],
-        ),
-        const SizedBox(height: 12),
+        if (f == null) _salePicker(),
         if (f != null) ...[
           Container(
             padding: const EdgeInsets.all(12),
@@ -351,11 +403,22 @@ class _NewReturnState extends State<_NewReturn> {
                   spacing: 18,
                   runSpacing: 4,
                   children: [
-                    Text('الفاتورة: ${sale['invoice_no']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text('العميل: ${txt(sale['customer'])}'),
+                    Text(
+                      'العميل: ${txt(sale['customer']).isEmpty ? 'عميل نقدي' : sale['customer']}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     Text('التاريخ: ${sale['date']}'),
                     Text('الدفع: ${sale['payment_method']}'),
+                    Text('الصافي: ${money(n(sale['total']) - n(sale['discount']))}'),
                   ],
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => found = null),
+                    icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                    label: const Text('اختيار فاتورة أخرى'),
+                  ),
                 ),
                 if (ratio < 1)
                   Padding(

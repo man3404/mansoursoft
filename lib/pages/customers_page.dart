@@ -329,19 +329,18 @@ class _CustomerStatementState extends State<CustomerStatement> {
     printTable(
       title: 'كشف حساب: $name',
       subtitle: 'الجوال: ${txt(x['phone']).isEmpty ? '—' : x['phone']}',
-      headers: const ['النوع', 'الرقم', 'التاريخ', 'البيان', 'المبلغ', 'المتبقي'],
+      headers: const ['النوع', 'التاريخ', 'البيان', 'المبلغ', 'المتبقي'],
       rows: [
         for (final i in asList(x['invoices']))
           [
             'فاتورة',
-            txt(i['invoice_no']),
             txt(i['date']),
             txt(i['product_name']),
             money(n(i['total']) - n(i['discount'])),
             isCredit(i['payment_method']) ? money(i['remaining']) : txt(i['payment_method']),
           ],
         for (final p in asList(x['payments']))
-          ['دفعة', '', txt(p['date']), '${p['payment_type']} ${txt(p['note'])}'.trim(), money(p['amount']), ''],
+          ['دفعة', txt(p['date']), '${p['payment_type']} ${txt(p['note'])}'.trim(), money(p['amount']), ''],
       ],
       totals: [
         ['إجمالي الآجل', money(x['total_ajal'])],
@@ -365,11 +364,10 @@ class _CustomerStatementState extends State<CustomerStatement> {
       child: invoices.isEmpty
           ? const EmptyView()
           : DataGrid(
-              columns: const ['الفاتورة', 'التاريخ', 'الأصناف', 'الصافي', 'المتبقي', 'الدفع'],
+              columns: const ['التاريخ', 'الأصناف', 'الصافي', 'المتبقي', 'الدفع'],
               rows: [
                 for (final i in invoices)
                   [
-                    cell(i['invoice_no']),
                     cell(i['date']),
                     cell(i['product_name'], width: 160, color: Tone.muted),
                     cell(money(n(i['total']) - n(i['discount']))),

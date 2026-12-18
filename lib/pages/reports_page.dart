@@ -303,7 +303,6 @@ class _ReportsPageState extends State<ReportsPage> {
         subtitle: 'سجل الفواتير الكامل',
         cols: [
           const Col('date', 'التاريخ', type: CT.date),
-          const Col('invoice_no', 'الفاتورة'),
           const Col('customer', 'العميل'),
           const Col('product', 'المنتج', bold: true),
           Col('quantity', 'الكمية', type: CT.qty, bold: true, color: (_) => Tone.blue),

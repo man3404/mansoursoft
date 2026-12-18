@@ -173,7 +173,10 @@ class _ArchiveViewState extends State<_ArchiveView> {
   }
 
   Future<void> _delOne(Map<String, dynamic> s) async {
-    final pw = await askPassword(context, 'حذف ${s['invoice_no']} من الأرشيف');
+    final pw = await askPassword(
+      context,
+      'حذف فاتورة ${txt(s['customer']).isEmpty ? 'عميل نقدي' : s['customer']} (${s['date']}) من الأرشيف',
+    );
     if (pw == null) return;
     try {
       await api('deleteArchivedSale', {'id': s['id'], 'password': pw});
@@ -229,11 +232,10 @@ class _ArchiveViewState extends State<_ArchiveView> {
                   ? null
                   : () => printTable(
                       title: 'أرشيف: ${widget.label}',
-                      headers: const ['الفاتورة', 'التاريخ', 'العميل', 'الأصناف', 'الصافي', 'الدفع'],
+                      headers: const ['التاريخ', 'العميل', 'الأصناف', 'الصافي', 'الدفع'],
                       rows: [
                         for (final s in list)
                           [
-                            txt(s['invoice_no']),
                             txt(s['date']),
                             txt(s['customer']),
                             _items(s),
@@ -262,13 +264,12 @@ class _ArchiveViewState extends State<_ArchiveView> {
           const EmptyView()
         else
           DataGrid(
-            columns: const ['الفاتورة', 'التاريخ', 'العميل', 'الأصناف', 'الصافي', 'الدفع', ''],
+            columns: const ['التاريخ', 'العميل', 'الأصناف', 'الصافي', 'الدفع', ''],
             rows: [
               for (final s in list)
                 [
-                  cell(s['invoice_no']),
                   cell(s['date']),
-                  cell(s['customer']),
+                  cell(s['customer'], bold: true),
                   cell(_items(s), width: 220, color: Tone.muted),
                   cell(money(n(s['total']) - n(s['discount'])), bold: true),
                   PayBadge(method: s['payment_method'], status: s['status']),

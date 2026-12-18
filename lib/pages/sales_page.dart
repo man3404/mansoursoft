@@ -61,7 +61,7 @@ class _SalesPageState extends State<SalesPage> {
           t.isEmpty ||
           txt(s['customer']).toLowerCase().contains(t) ||
           txt(s['phone']).toLowerCase().contains(t) ||
-          txt(s['invoice_no']).toLowerCase().contains(t);
+          productsText(s).toLowerCase().contains(t);
       final d = txt(s['date']);
       final okDate = !dateOn || (d.compareTo(from) >= 0 && d.compareTo(to) <= 0);
       return okText && okDate;
@@ -112,7 +112,9 @@ class _SalesPageState extends State<SalesPage> {
       final saved = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (c) => Scaffold(
-            appBar: AppBar(title: Text('تعديل الفاتورة ${full['invoice_no']}')),
+            appBar: AppBar(
+              title: Text('تعديل فاتورة ${txt(full['customer']).isEmpty ? 'عميل نقدي' : full['customer']}'),
+            ),
             body: SaleEditor(
               initial: full,
               warehouseId: s['warehouse_id'] as int?,
@@ -131,7 +133,7 @@ class _SalesPageState extends State<SalesPage> {
   Future<void> _delete(Map<String, dynamic> s) async {
     final pw = await askPassword(
       context,
-      'حذف الفاتورة ${s['invoice_no']}',
+      'حذف فاتورة ${txt(s['customer']).isEmpty ? 'عميل نقدي' : s['customer']} — ${s['date']}',
       message: 'هل أنت متأكد من حذف هذه الفاتورة؟ لا يمكن التراجع.',
     );
     if (pw == null || !mounted) return;
@@ -202,7 +204,6 @@ class _SalesPageState extends State<SalesPage> {
   }
 
   List<String> get _cols => [
-    'رقم الفاتورة',
     if (isAll) 'المستودع',
     'العميل',
     'الجوال',
@@ -216,7 +217,6 @@ class _SalesPageState extends State<SalesPage> {
   ];
 
   List<String> _rowText(Map<String, dynamic> s) => [
-    txt(s['invoice_no']),
     if (isAll) txt(s['warehouse_name']),
     txt(s['customer']),
     txt(s['phone']),
@@ -312,7 +312,7 @@ class _SalesPageState extends State<SalesPage> {
                   ),
                   TextField(
                     decoration: const InputDecoration(
-                      labelText: 'بحث: عميل أو جوال أو رقم فاتورة',
+                      labelText: 'بحث: عميل أو جوال أو منتج',
                       prefixIcon: Icon(Icons.search),
                     ),
                     onChanged: (v) => setState(() => search = v),
@@ -393,24 +393,13 @@ class _SalesPageState extends State<SalesPage> {
               : isPhone(context)
               ? Column(children: [for (final s in rows) _card(s)])
               : DataGrid(
-                  columns: [
-                    'رقم الفاتورة',
-                    if (isAll) 'المستودع',
-                    'العميل',
-                    'التاريخ',
-                    'المنتجات',
-                    'الإجمالي',
-                    'الباقي',
-                    'الدفع',
-                    '',
-                  ],
+                  columns: [if (isAll) 'المستودع', 'العميل', 'التاريخ', 'المنتجات', 'الإجمالي', 'الباقي', 'الدفع', ''],
                   numeric: const {},
                   rows: [
                     for (final s in rows)
                       [
-                        cell(s['invoice_no'], bold: true),
                         if (isAll) cell(s['warehouse_name']),
-                        cell(s['customer'], width: 140),
+                        cell(txt(s['customer']).isEmpty ? 'عميل نقدي' : s['customer'], bold: true, width: 140),
                         cell(s['date']),
                         cell(productsText(s), width: 300),
                         cell(money(n(s['total']) - n(s['discount'])), bold: true),
@@ -458,7 +447,7 @@ class _SalesPageState extends State<SalesPage> {
               children: [
                 Expanded(
                   child: Text(
-                    '${s['invoice_no']}  ·  ${txt(s['customer'])}',
+                    txt(s['customer']).isEmpty ? 'عميل نقدي' : txt(s['customer']),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                     overflow: TextOverflow.ellipsis,
                   ),
